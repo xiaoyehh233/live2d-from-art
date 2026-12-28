@@ -2,7 +2,7 @@
 
 # 立绘到 Live2D · 玫铃工作法
 
-**[下载 Skill 安装包（ZIP，169 KB）](https://github.com/xiaoyehh233/live2d-from-art/raw/refs/heads/main/dist/live2d-from-art.zip)**　·　[发行版本](https://github.com/xiaoyehh233/live2d-from-art/releases)　·　[使用手册](skills/live2d-from-art/SKILL.md)　·　[更新记录](CHANGELOG.md)
+**[下载 Skill 安装包（ZIP，169 KB）](https://github.com/xiaoyehh233/live2d-from-art/releases/latest/download/live2d-from-art.zip)**　·　[备用下载](https://github.com/xiaoyehh233/live2d-from-art/raw/refs/heads/main/dist/live2d-from-art.zip)　·　[发行版本](https://github.com/xiaoyehh233/live2d-from-art/releases)　·　[使用手册](skills/live2d-from-art/SKILL.md)　·　[更新记录](CHANGELOG.md)
 
 `live2d-from-art` 是给 Codex 用的中文 Skill。把立绘交给它，从拆件、补画清单和基础绑定开始，用实际模型检查转头、眨眼和头身分控，再为 VTube Studio 准备面捕参数。
 
