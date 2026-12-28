@@ -1,0 +1,32 @@
+name: Publish live2d-from-art 1.0.0
+
+# One release only. No branch pushes, pull requests or schedules trigger this job.
+on:
+  push:
+    tags: ['v1.0.0']
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.repository == 'xiaoyehh233/live2d-from-art' && github.event.created && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - name: Verify the reviewed ZIP against the tagged source
+        run: |
+          python3 -B tools/verify_release.py
+          echo 'f6f7a417958d37cb5417fe02094af6bc9df52d8faa3117fbe27bfa84d55c75f1  dist/live2d-from-art.zip' | sha256sum -c -
+      - name: Publish ZIP and checksum for v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 dist/live2d-from-art.zip dist/SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title '立绘到 Live2D · 玫铃工作法 v1.0.0' \
+            --notes-file docs/release-v1.0.0.md
