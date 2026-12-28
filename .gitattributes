@@ -1,0 +1,6 @@
+* text=auto eol=lf
+# Keep the exact tested files, including original upstream line endings.
+/skills/live2d-from-art/** -text
+*.jpg binary
+*.gif binary
+*.zip binary

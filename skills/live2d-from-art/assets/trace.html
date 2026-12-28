@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'">
+<title>描点台 · Live2D 分层</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f9fb;color:#202c3f;font:14px/1.5 'Segoe UI','Microsoft YaHei',sans-serif;--line:#dde3ec;--blue:#385ede}
+body,main,section,aside{display:flex;min-height:0;min-width:0}body,section,aside{flex-direction:column}body{height:100vh;height:100dvh}
+header,footer,.bar,.row,.group{display:flex;align-items:center;gap:8px}header,.bar,footer{padding:11px 16px;background:white;border-bottom:1px solid var(--line)}
+header{gap:12px;padding:14px 20px}h1,h2,p{margin:0}h1{font-size:18px;letter-spacing:1px}h2{font-size:14px}.push{margin-left:auto}small,.hint{font-size:12px;color:#66758c}#fileName,.name{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}#fileName{margin-left:8px;padding-left:16px;border-left:1px solid var(--line)}
+button,input,select{font:inherit;color:inherit;border:1px solid #d4dce7;border-radius:7px;background:#fff;padding:6px 11px;min-width:0}button{cursor:pointer;font-weight:500;white-space:nowrap;transition:background .12s}button:hover:not(:disabled){background:#edf2ff;color:#294cba;border-color:#acbdf6}button:disabled{opacity:.42;cursor:default}button.primary{background:var(--blue);border-color:var(--blue);color:white}button.primary:hover:not(:disabled){background:#2c4fc6;color:white}button.danger:hover:not(:disabled){background:#fff3f2;border-color:#ffc8c2;color:#bc3232}button.flat{border-color:transparent;background:transparent}input:focus,select:focus,button:focus-visible{outline:2px solid #90aaf8;outline-offset:1px}
+main,section,#stage,.name,#layers{flex:1}.bar{font-size:13px;flex-wrap:wrap;padding:9px 14px}.bar button,.bar select,aside button{padding:5px 9px}.group{gap:0}.group button{border-radius:0}.group button+button{margin-left:-1px}.group button:first-child{border-radius:6px 0 0 6px}.group button:last-child{border-radius:0 6px 6px 0}.group button.active{position:relative;color:#214cc0;background:#eaf0ff;border-color:#adc0fc}
+#zoom{min-width:62px;font-variant-numeric:tabular-nums}#stage{position:relative;overflow:hidden;background:radial-gradient(#3c4555 .85px,transparent 1px) 0 0/18px 18px,#242c3a;isolation:isolate}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:#f2f6ff;gap:12px;padding:12px;overflow:auto}#empty h2{font-size:21px}#empty p{color:#b8c4d8}#empty button{padding:9px 20px;margin-top:6px}#empty small{color:#a0aec5}#empty svg{margin-bottom:6px}
+#stage.over{outline:3px dashed #8eb2ff;outline-offset:-6px}#notice{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);border:1px solid #fff3;border-radius:8px;background:#141b2af5;color:white;padding:9px 16px;pointer-events:none;width:max-content;max-width:95%;box-shadow:0 4px 14px #0002}#notice.error{background:#8f332a}
+#context{font-size:13px;min-height:54px;border:0}.target{font-weight:600;max-width:32%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}#xy{font:12px Consolas,monospace;color:#526279;white-space:nowrap}footer{flex-wrap:wrap;border:0;border-top:1px solid var(--line);gap:6px}#help{font-size:12px;color:#61718a;flex:1;min-width:135px}
+aside{width:282px;background:#fff;border-left:1px solid var(--line);overflow:auto}.block{padding:14px 15px;border-top:1px solid var(--line)}.block:first-child{border:none}.block .row+.row{margin-top:10px}#layers{overflow:auto;min-height:86px;padding:0 8px 7px}#layers button,#outer{display:flex;align-items:center;gap:8px;width:100%;border:1px solid transparent;text-align:left;padding:7px 8px;font-size:13px}#outer{margin-top:10px;background:#f5f7fa}#layers button.active,#outer.active{background:#eaf0ff;color:#2249b8;border-color:#c3d2fd}.dot{width:10px;height:10px;border-radius:3px;flex:none;box-shadow:0 0 0 1px #21335820 inset}.count{color:#78849b;font-size:12px;font-variant-numeric:tabular-nums}.badge{font-size:11px;background:#d9f5ed;color:#167461;border-radius:4px;padding:1px 5px}.base{color:#785327;background:#fff0d5}.tools{border-top:1px solid var(--line);padding:8px 12px;font-size:13px}.props{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 12px;font-size:13px}.props input,.props select{width:100%}.props p{grid-column:1/-1;line-height:1.8}.note{color:#976321}.keys{background:#f6f8fc;line-height:2}.keys b{font-weight:600;color:#394861}#ring{max-width:146px}#view{max-width:110px}[hidden]{display:none!important}
+@media(max-height:750px){.keys{display:none}.block{padding:10px 12px}header,footer{padding:9px 13px}}
+@media(max-width:900px){aside{width:232px}.brand,#fileName{display:none}header{gap:6px;padding:9px}.bar{gap:5px}.bar button,header button,footer button{padding:5px 7px}#help{flex-basis:100%}.props{gap:7px}.keys{display:none}}
+@media(max-width:640px){body{height:auto}main{flex-direction:column}section{height:75vh;min-height:480px}aside{width:100%}#layers{max-height:210px;flex:auto}header{flex-wrap:wrap;font-size:12px}h1{font-size:15px}header svg{display:none}#empty svg{height:64px}#empty h2{font-size:17px}#empty p{font-size:12px}}
+</style>
+<header>
+ <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#385ede"/><path d="M8 23 13 9 26 14 22 25Z" fill="#ffffff26" stroke="white" stroke-width="1.6"/><g fill="white"><circle cx="8" cy="23" r="2.5"/><circle cx="13" cy="9" r="2.5"/><circle cx="26" cy="14" r="2.5"/><circle cx="22" cy="25" r="2.5"/></g></svg>
+ <h1>描点台</h1><small class="brand">Live2D 分层</small><small id="fileName">离线工具 · 文件仅在本机处理</small>
+ <input type="file" id="png" accept=".png,image/png" hidden><input type="file" id="json" accept=".json,application/json" hidden>
+ <button class="push" id="open">打开原图</button><button id="load" disabled>载入 JSON</button><button id="save" class="primary" disabled>保存 cut.json</button>
+</header>
+<main>
+ <section>
+  <div class="bar" id="toolbar" inert>
+   <div class="group" id="modes"></div>
+   <select id="view" class="push" aria-label="显示范围"><option value="all">全部轮廓</option><option value="one">仅当前项</option><option value="raw">仅看原图</option></select>
+   <div class="group"><button id="minus" title="缩小">−</button><button id="zoom" title="原始大小 1:1">100%</button><button id="plus" title="放大">＋</button></div><button id="fit">适应</button>
+  </div>
+  <div id="stage">
+   <canvas id="canvas" aria-label="原图描点区"></canvas>
+   <div id="empty">
+    <svg width="132" height="98" viewBox="0 0 132 98" aria-hidden="true"><rect x="19" y="13" width="96" height="72" rx="10" fill="#353f53" stroke="#7183a0" stroke-width="1.5"/><circle cx="88" cy="32" r="9" fill="#ffce85"/><path d="M12 72 49 34 74 61 92 48 120 77 111 88 24 88Z" fill="#637ffd44" stroke="#9eafff" stroke-linejoin="round" stroke-width="2"/><g fill="#283147" stroke="#b3c3ff" stroke-width="2.4"><circle cx="12" cy="72" r="4"/><circle cx="49" cy="34" r="4"/><circle cx="74" cy="61" r="4"/><circle cx="92" cy="48" r="4"/><circle cx="120" cy="77" r="4"/></g></svg>
+    <h2>从一张原图开始描点</h2><p>拖入 source.png，或从本机选择图片</p><button class="primary" id="choose">选择 source.png</button><small>已有 cut.json？打开原图后再载入</small>
+   </div>
+   <div id="notice" role="status" hidden></div>
+  </div>
+  <div id="context" class="bar"><span id="target" class="target">外轮廓</span><span id="points" class="hint"></span><select id="ring" aria-label="选择轮廓" hidden></select><button id="removeRing" class="flat danger" hidden>删除此条</button><span id="xy" class="push">X —　Y — px</span></div>
+  <footer><span id="help">单击落点，回到起点或按 Enter 闭合。</span><button id="undo" disabled>撤点</button><button id="cancel" disabled>取消</button><button id="close" class="primary" disabled>闭合轮廓</button></footer>
+ </section>
+ <aside>
+  <div class="block"><div class="row"><h2>画布范围</h2><small class="push" id="dims">原图像素</small></div><button id="outer" class="active" disabled><i class="dot" style="background:#19bac6"></i><span class="name">外轮廓</span><span id="outerInfo" class="count">未载入</span></button></div>
+  <div class="block"><div class="row"><h2 id="layerCount">图层</h2><small>从底到顶</small><button class="push" id="add" disabled>＋ 新建图层</button></div></div>
+  <div id="layers"></div>
+  <div class="row tools"><button id="down" disabled>↑ 降层</button><button id="up" disabled>↓ 升层</button><button id="del" class="danger flat push" disabled>删除图层</button></div>
+  <div id="props" class="block props" hidden>
+   <label for="name">图层名</label><input id="name" maxlength="60" autocomplete="off" spellcheck="false">
+   <label for="overlap">重叠 px</label><input id="overlap" type="number" min="0" step="1">
+   <label for="complete">遮挡补满</label><select id="complete"><option value="auto">自动</option><option value="yes">开启</option><option value="no">关闭</option></select>
+   <p id="detail" class="hint"></p>
+  </div>
+  <div class="block hint" id="intro">外轮廓限定整幅范围，透明原图可跳过。新建图层后逐个勾画部件，未分配的像素归底层 body。</div>
+  <div class="block keys hint"><b>滚轮</b> 缩放　<b>空格＋拖动</b> 平移<br><b>Ctrl + Z</b> 撤点　<b>Esc</b> 取消本条<br><b>拖动节点</b> 微调　<b>Enter</b> 闭合</div>
+ </aside>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const canvas = $('canvas'), ctx = canvas.getContext('2d');
+const colors = ['#ffad60','#76d5fb','#fd829f','#b599ff','#56ddaa','#fdd057','#ff8ccc'];
+const titles = {silhouette:'外轮廓',holes:'全局挖空',polygons:'分件轮廓',subtract:'扣除',under:'补底'};
+const globalKeys = ['silhouette','holes'], partKeys = ['polygons','subtract','under'];
+let image, file, alpha, plan, dirty=false, busy=false, timer;
+let index=-1, key='silhouette', current=0, draft=[], history=[];
+let scale=1, tx=0, ty=0, width=0, height=0, space=false, drag=null, hover=null;
+const layer = () => plan.layers[index];
+const fallback = l => l && !('polygons' in l);
+const white = l => /eye[_ -]*white|眼白/i.test(l.name);
+const filled = l => l.complete ?? white(l);
+const owner = () => index<0 ? plan : layer();
+const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+const flat = v => Array.isArray(v?.[0]) && typeof v[0][0]==='number';
+// 保留原文件的单环写法、可选字段及未编辑的扩展信息。
+function rings(obj=owner(),k=key){
+ const v=obj[k]; return k==='silhouette' && flat(v) ? [v] : (v ?? []);
+}
+function notify(text,error=false){
+ clearTimeout(timer); const n=$('notice'); n.textContent=text; n.className=error?'error':''; n.hidden=false;
+ timer=setTimeout(()=>n.hidden=true,error?5800:2700);
+}
+function requireThat(ok,msg){if(!ok) throw Error(msg)}
+function overlapMax([w,h]){
+ const n=Math.max(w,h)/10, a=Math.floor(n);
+ return Math.max(128,n-a===.5 && a%2===0 ? a : Math.round(n)); // Python round
+}
+function check(p){
+ const w=image.width,h=image.height;
+ requireThat(Array.isArray(p?.size) && p.size.length===2 && p.size[0]===w && p.size[1]===h,`尺寸不符：原图为 ${w} × ${h} px。`);
+ requireThat(Array.isArray(p.layers) && p.layers.length>=2 && p.layers.length<=256,'需要 2–256 层，请在底层之上新建并勾画分件。');
+ function checkRings(obj,k,prefix=''){
+  const a=rings(obj,k), msg=prefix+titles[k]+'：每条至少 3 点，坐标须在原图范围内。';
+  requireThat(Array.isArray(a) && a.length>0,msg);
+  for(const r of a) requireThat(Array.isArray(r) && r.length>=3 && r.every(pt=>Array.isArray(pt) && pt.length===2 && pt.every(Number.isFinite) && pt[0]>=0 && pt[0]<=w && pt[1]>=0 && pt[1]<=h),msg);
+ }
+ if(p.silhouette!=null)checkRings(p,'silhouette');
+ else requireThat(alpha,'原图没有全透明像素，请先描外轮廓。');
+ if(p.holes!=null && !(Array.isArray(p.holes) && !p.holes.length)){requireThat(p.silhouette!=null,'全局挖空须搭配外轮廓。');checkRings(p,'holes')}
+ const names=new Set(), max=overlapMax(p.size);
+ p.layers.forEach((l,i)=>{
+  const n=l?.name;
+  requireThat(typeof n==='string' && n.trim() && /^[\p{L}\p{N}_ -]{1,60}$/u.test(n),`第 ${i+1} 层名称无效：仅限文字、数字、空格、_ 和 -。`);
+  const folded=n.toUpperCase().toLowerCase();requireThat(!names.has(folded),'图层名称重复：'+n);names.add(folded);
+  requireThat(!('overlap' in l) || (Number.isInteger(l.overlap) && l.overlap>=0 && l.overlap<=max),`${n}：重叠须为 0–${max} 的整数。`);
+  if(i===0 && fallback(l))requireThat(!filled(l),'兜底层不能补满，请改名或关闭补满。');
+  else checkRings(l,'polygons',n+' · ');
+  for(const k of ['subtract','under'])if(l[k]!=null && !(Array.isArray(l[k]) && !l[k].length))checkRings(l,k,n+' · ');
+  const rgb=l.under_rgb;
+  requireThat(rgb==null || (Array.isArray(rgb) && rgb.length===3 && rgb.every(c=>Number.isInteger(c)&&c>=0&&c<=255)),n+'：补底色须为三个 0–255 整数。');
+  requireThat(!('complete' in l) || typeof l.complete==='boolean',n+'：complete 须为布尔值。');
+ });
+}
+function hasTransparency(bitmap){
+ const c=document.createElement('canvas');c.width=bitmap.width;c.height=Math.min(128,bitmap.height);
+ const g=c.getContext('2d',{willReadFrequently:true});let zero=false, visible=false;
+ for(let y=0;y<bitmap.height;y+=c.height){
+  const h=Math.min(c.height,bitmap.height-y);g.clearRect(0,0,c.width,h);g.drawImage(bitmap,0,-y);
+  const data=g.getImageData(0,0,c.width,h).data;
+  for(let i=3;i<data.length;i+=4){if(data[i])visible=true;else zero=true;if(zero && visible)return true}
+ }
+ requireThat(visible,'原图全透明，没有可见像素。');return zero;
+}
+async function readPNG(f){
+ const b=new DataView(await f.arrayBuffer());
+ requireThat(b.byteLength>=33 && b.getUint32(0)===0x89504e47 && b.getUint32(4)===0x0d0a1a0a,'请选择 PNG 文件。');
+ const w=b.getUint32(16),h=b.getUint32(20);
+ requireThat(w*h>0 && w*h<=24000000,'请使用不超过 2400 万像素的原图。');
+ for(let i=8;i+12<=b.byteLength;i+=12+b.getUint32(i)){
+  const type=b.getUint32(i+4);if(type===0x49444154)break;
+  requireThat(type!==0x6163544c,'不支持动画 PNG，请用静态 source.png。');
+ }
+ const bitmap=await createImageBitmap(f,{imageOrientation:'none'});
+ try{
+  requireThat(bitmap.width===w && bitmap.height===h,'解码尺寸异常，请用未旋转的 source.png。');
+  alpha=hasTransparency(bitmap);
+ }catch(e){bitmap.close();throw e}
+ image?.close();image=bitmap;file=f;plan={size:[w,h],layers:[{name:'body',overlap:3}]};
+ $('toolbar').inert=false;$('empty').hidden=true;$('load').disabled=$('save').disabled=false;
+ $('fileName').textContent=f.name;$('dims').textContent=`${w} × ${h} px`;$('overlap').max=overlapMax(plan.size);
+}
+async function readJSON(f){
+ requireThat(image,'请先打开 source.png，再载入 cut.json。');
+ const p=JSON.parse((await f.text()).replace(/^\uFEFF/,''));check(p);
+ if(p.source_sha256){
+  requireThat(window.crypto?.subtle,'此浏览器无法校验原图，请换用本机 Chrome 或 Edge。');
+  const digest=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  const hex=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
+  requireThat(hex===p.source_sha256,'原图 SHA-256 不符，已保留当前方案。');
+ }
+ plan=p;
+}
+async function openFile(f,isPlan){
+ if(!f || busy || drag)return;
+ if((dirty||draft.length) && !confirm('载入将替换未保存的修改，继续吗？'))return;
+ busy=true;
+ try{
+  if(isPlan)await readJSON(f);else await readPNG(f);
+  dirty=false;draft=[];hover=null;$('view').value='all';select(-1);fit();
+  notify(isPlan?`已载入 ${plan.layers.length} 层，保留原有参数。`:alpha?'原图含透明区域，可直接新建图层。':'请先沿人物边界描外轮廓。');
+ }catch(e){notify(e instanceof SyntaxError?'JSON 格式错误，未替换当前方案。':e.message,true)}finally{busy=false}
+}
+for(const id of ['png','json'])$(id).onchange=e=>{openFile(e.target.files[0],id==='json');e.target.value=''};
+$('choose').onclick=$('open').onclick=()=>$('png').click();$('load').onclick=()=>$('json').click();
+window.ondragover=e=>{e.preventDefault();$('stage').classList.add('over')};
+window.ondragleave=e=>{if(!e.relatedTarget)$('stage').classList.remove('over')};
+window.ondrop=e=>{e.preventDefault();$('stage').classList.remove('over');const files=e.dataTransfer.files;
+ if(files.length!==1)return notify('请一次拖入一份 PNG 或 JSON。',true);
+ openFile(files[0],/\.json$/i.test(files[0].name));
+};
+$('save').onclick=()=>{
+ if(!image || drag || busy)return;
+ try{
+  requireThat(!draft.length,'还有未闭合的点，请先按 Enter 闭合或 Esc 取消。');check(plan);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,1)+'\n'],{type:'application/json'}));
+  a.download='cut.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dirty=false;notify('已请求下载 cut.json · 仅含轮廓与参数');
+ }catch(e){notify(e.message,true)}
+};
+window.onbeforeunload=e=>{if(dirty||draft.length){e.preventDefault();e.returnValue=''}};
+// 画布范围与图层共用一套多轮廓编辑器；兜底层没有 polygons 键。
+function canSwitch(){
+ if(draft.length){notify('先闭合当前轮廓，或按 Esc 取消。',true);return false}
+ return !drag;
+}
+function select(i,k=i<0?'silhouette':'polygons'){
+ if(!canSwitch())return;
+ index=i;key=k;current=0;history=[];hover=null;
+ if($('view').value==='raw')$('view').value='all';
+ $('modes').replaceChildren();
+ for(const mode of i<0?globalKeys:partKeys){
+  const b=document.createElement('button');b.textContent=titles[mode];b.className=k===mode?'active':'';
+  b.onclick=()=>select(i,mode);$('modes').append(b);
+ }
+ $('intro').hidden=i>=0;$('props').hidden=i<0;
+ if(i<0)$('intro').textContent='外轮廓限定整幅范围，透明原图可跳过。全局挖空只在外轮廓内生效。每个分件可画多条轮廓；按画面方向区分左右。';
+ else{
+  const l=layer();$('name').value=l.name;$('overlap').value=l.overlap??0;
+  $('complete').value=l.complete==null?'auto':l.complete?'yes':'no';
+ }
+ refresh();$('layers').querySelector('.active')?.scrollIntoView({block:'nearest'});
+}
+function list(){
+ $('outer').className=index<0?'active':'';$('outer').disabled=false;
+ $('outerInfo').textContent=(rings(plan,'silhouette').length|| (alpha?'原图透明':'待描'))+' · 挖空 '+rings(plan,'holes').length;
+ $('layerCount').textContent='图层 '+plan.layers.length;$('add').disabled=plan.layers.length>=256;
+ const first=fallback(plan.layers[0])?1:0;
+ $('down').disabled=index<=first;$('up').disabled=index<first || index===plan.layers.length-1;
+ $('del').disabled=index<first || plan.layers.length===1;
+ $('layers').replaceChildren();
+ plan.layers.forEach((l,i)=>{
+  const b=document.createElement('button');b.className=i===index?'active':'';b.onclick=()=>select(i);
+  function span(cls,text){const s=document.createElement('span');s.className=cls;s.textContent=text;b.append(s);return s}
+  span('dot','').style.background=colors[i%colors.length];span('name',l.name||'未命名');b.title=l.name;
+  if(fallback(l))span('badge base','兜底');
+  else{
+   if(filled(l))span('badge',white(l)?'眼白补满':'补满');
+   span('count',l.polygons.length+' 条');
+  }
+  $('layers').append(b);
+ });
+ if(index>=0){
+  const l=layer(),base=fallback(l);
+  $('complete').options[0].textContent=white(l)?'自动 · 眼白补满':'自动 · 不补满';
+  $('complete').options[1].disabled=base;
+  $('detail').textContent=(base?'兜底层接收剩余像素，不能补满。':white(l)?'眼白默认补满轮廓内被上层遮住的区域。':'重叠只向上层遮挡区延伸，补满限本层轮廓内。')+(l.under_rgb?' 补底色 RGB '+l.under_rgb.join(', ')+'。':'');
+ }
+ $('target').textContent=index<0?titles[key]:layer().name+' · '+titles[key];
+}
+function locked(){return index>=0 && fallback(layer()) && key==='polygons'}
+function controls(){
+ const a=rings(),n=draft.length;
+ $('ring').hidden=$('removeRing').hidden=!a.length||!!n;
+ $('undo').disabled=!n&&!history.length;$('cancel').disabled=!n;$('close').disabled=n<3;
+ $('points').textContent=n?`已落 ${n} 点`:a.length?'':locked()?'兜底':'尚未描点';
+ $('help').textContent=$('view').value==='raw'?'仅看原图，切换显示后继续描点。':locked()?'兜底无需描点，请新建图层或切换到补底。':n?'单击加点，点起点或 Enter 闭合，Esc 取消。':a.length?'单击空白开始下一条，拖动节点微调。':({under:'勾画需要额外延伸到底下的区域。',subtract:'从本层扣除区域，露出下层。',holes:'在整幅外轮廓内挖空。'})[key]||'单击落点，至少 3 点后按 Enter 闭合。';
+ draw();
+}
+function refresh(){
+ list();const a=rings();current=clamp(current,0,Math.max(0,a.length-1));
+ $('ring').replaceChildren(...a.map((r,i)=>new Option(`第 ${i+1}/${a.length} 条 · ${r.length} 点`,i)));
+ $('ring').value=current;controls();
+}
+$('outer').onclick=()=>select(-1);
+$('ring').onchange=e=>{current=Number(e.target.value);draw()};
+$('add').onclick=()=>{
+ if(!canSwitch())return;
+ let n=plan.layers.length,name;
+ do{name='part_'+n++}while(plan.layers.some(l=>l.name.toLowerCase()===name));
+ plan.layers.push({name,overlap:3,polygons:[]});dirty=true;select(plan.layers.length-1);$('name').select();
+};
+function move(step){
+ if(!canSwitch())return;
+ const a=plan.layers;[a[index],a[index+step]]=[a[index+step],a[index]];dirty=true;select(index+step,key);
+}
+$('up').onclick=()=>move(1);$('down').onclick=()=>move(-1);
+$('del').onclick=()=>{
+ if(!canSwitch()||!confirm('删除图层「'+layer().name+'」及其全部轮廓？'))return;
+ plan.layers.splice(index,1);dirty=true;select(Math.min(index,plan.layers.length-1));
+};
+$('name').oninput=e=>{layer().name=e.target.value;dirty=true;list()};
+$('overlap').oninput=e=>{layer().overlap=e.target.valueAsNumber;dirty=true};
+$('complete').onchange=e=>{
+ if(e.target.value==='auto')delete layer().complete;else layer().complete=e.target.value==='yes';
+ dirty=true;list();
+};
+// 只记当前编辑目标的几何修改。撤回闭合时恢复待编辑点，不改变其它字段。
+function remember(points=[],before=owner()[key]){
+ history.push({before,current,points});if(history.length>40)history.shift();
+}
+function setRings(a){
+ if(!a.length && key!=='polygons')delete owner()[key];
+ else owner()[key]=key==='silhouette' && a.length===1?a[0]:a;
+ dirty=true;refresh();
+}
+function finish(){
+ if(drag || !draft.length)return;
+ if(new Set(draft.map(p=>p.join(','))).size<3)return notify('至少需要 3 个不同的点。',true);
+ remember(draft);const a=[...rings(),draft];draft=[];current=a.length-1;setRings(a);
+}
+$('close').onclick=finish;
+$('cancel').onclick=()=>{draft=[];controls()};
+$('undo').onclick=()=>{
+ if(drag)return;
+ if(draft.length){draft.pop();controls();return}
+ const s=history.pop();if(!s)return;
+ if(s.before===undefined)delete owner()[key];else owner()[key]=s.before;
+ draft=s.points;current=s.current;dirty=true;refresh();
+};
+$('removeRing').onclick=()=>{
+ if(!canSwitch()||!confirm(`删除第 ${current+1} 条轮廓？`))return;
+ remember();setRings(rings().filter((_,i)=>i!==current));
+};
+// 只缩放视口，点始终存为原图左上角起算的绝对像素坐标。
+const checkers=document.createElement('canvas');checkers.width=checkers.height=24;
+const tile=checkers.getContext('2d');tile.fillStyle='#f4f6fa';tile.fillRect(0,0,24,24);tile.fillStyle='#dfe4ec';tile.fillRect(0,0,12,12);tile.fillRect(12,12,12,12);
+const pattern=ctx.createPattern(checkers,'repeat');
+function draw(){
+ ctx.clearRect(0,0,width,height);if(!image)return;
+ const w=image.width*scale,h=image.height*scale;
+ ctx.fillStyle=pattern;ctx.fillRect(tx,ty,w,h);ctx.imageSmoothingEnabled=scale<3;ctx.drawImage(image,tx,ty,w,h);
+ if($('view').value==='raw')return;
+ ctx.lineJoin='round';ctx.lineCap='round';
+ function path(r,color,focus=false,open=false,dashed=false){
+  if(!r.length)return;
+  ctx.beginPath();for(const [x,y] of r)ctx.lineTo(tx+x*scale,ty+y*scale);
+  if(!open)ctx.closePath();else if(hover)ctx.lineTo(tx+hover[0]*scale,ty+hover[1]*scale);
+  if(focus && !open){ctx.fillStyle=color+'19';ctx.fill()}
+  if(dashed)ctx.setLineDash([5,4]);
+  ctx.lineWidth=focus?3.6:2.5;ctx.strokeStyle='#131928b0';ctx.stroke();ctx.lineWidth=focus?1.9:1.3;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([]);
+  if(!focus)return;
+  r.forEach(([x,y],i)=>{
+   ctx.beginPath();ctx.arc(tx+x*scale,ty+y*scale,open&&i===0?5:open?3.5:2.7,0,Math.PI*2);
+   ctx.fillStyle=open&&i===0?'#fff':color;ctx.fill();ctx.strokeStyle='#162137';ctx.lineWidth=1.3;ctx.stroke();
+  });
+ }
+ const color=(i,k)=>k==='holes'||k==='subtract'?'#ff6486':k==='under'?'#ba94ff':i<0?'#34e5e9':colors[i%colors.length];
+ if($('view').value==='all'){
+  ctx.globalAlpha=.62;
+  for(let i=-1;i<plan.layers.length;i++)for(const k of i<0?globalKeys:partKeys){
+   if(i===index&&k===key)continue;
+   for(const r of rings(i<0?plan:plan.layers[i],k))path(r,color(i,k),false,false,k!=='silhouette'&&k!=='polygons');
+  }
+  ctx.globalAlpha=1;
+ }
+ const c=color(index,key),a=rings();a.forEach((r,i)=>{if(i!==current || draft.length)path(r,c)});
+ if(draft.length)path(draft,c,true,true);else if(a[current])path(a[current],c,true);
+}
+function showZoom(){$('zoom').textContent=Number((scale*100).toFixed(1))+'%';draw()}
+function fit(){
+ if(!image)return;
+ scale=Math.max(.000001,Math.min((width-40)/image.width,(height-40)/image.height,4));
+ tx=(width-image.width*scale)/2;ty=(height-image.height*scale)/2;showZoom();
+}
+function zoom(n,x=width/2,y=height/2){
+ if(!image || drag)return;
+ const next=clamp(n,Math.min(.025,width/image.width/2,height/image.height/2),48);
+ tx=x-(x-tx)*next/scale;ty=y-(y-ty)*next/scale;scale=next;showZoom();
+}
+$('fit').onclick=fit;$('zoom').onclick=()=>zoom(1);$('minus').onclick=()=>zoom(scale/1.25);$('plus').onclick=()=>zoom(scale*1.25);
+$('view').onchange=()=>{if(image)controls()};
+new ResizeObserver(()=>{
+ const oldW=width,oldH=height,dpr=window.devicePixelRatio||1;
+ width=canvas.clientWidth;height=canvas.clientHeight;
+ canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ tx+=(width-oldW)/2;ty+=(height-oldH)/2;draw();
+}).observe($('stage'));
+canvas.onwheel=e=>{e.preventDefault();zoom(scale*(e.deltaY<0?1.2:1/1.2),e.offsetX,e.offsetY)};
+canvas.oncontextmenu=e=>e.preventDefault();
+function pixel(e,bound=false){
+ const x=(e.offsetX-tx)/scale,y=(e.offsetY-ty)/scale;
+ if(!bound && (x<0||y<0||x>=image.width||y>=image.height))return null;
+ return [clamp(Math.round(x),0,image.width-1),clamp(Math.round(y),0,image.height-1)];
+}
+function distance(e,p){return Math.hypot(tx+p[0]*scale-e.offsetX,ty+p[1]*scale-e.offsetY)}
+function hit(e){
+ let best=6,id=-1;
+ rings()[current]?.forEach((p,i)=>{const d=distance(e,p);if(d<best){best=d;id=i}});return id;
+}
+canvas.onpointerdown=e=>{
+ if(!image||drag||busy)return;
+ if(!$('notice').classList.contains('error'))$('notice').hidden=true;
+ document.activeElement.blur();
+ if(space||e.button===1||e.button===2){
+  drag={pan:true,x:e.offsetX-tx,y:e.offsetY-ty};canvas.setPointerCapture(e.pointerId);canvas.style.cursor='grabbing';return;
+ }
+ if(e.button!==0 || $('view').value==='raw')return;
+ if(locked())return notify('兜底层不画分件轮廓，请新建图层。');
+ if(draft.length>=3 && distance(e,draft[0])<=6)return finish();
+ const id=draft.length?-1:hit(e);
+ if(id>=0){drag={id,before:owner()[key]};canvas.setPointerCapture(e.pointerId);return}
+ const p=pixel(e);if(!p)return;
+ if(!draft.length || String(draft.at(-1))!==String(p))draft.push(p);
+ hover=null;controls();
+};
+canvas.onpointermove=e=>{
+ if(!image)return;
+ if(drag?.pan){tx=e.offsetX-drag.x;ty=e.offsetY-drag.y;draw();return}
+ hover=pixel(e,!!drag);$('xy').textContent=hover?`X ${hover[0]}　Y ${hover[1]} px`:'X —　Y — px';
+ if(drag){
+  const a=[...rings()];a[current]=[...a[current]];a[current][drag.id]=hover;
+  owner()[key]=flat(drag.before)?a[0]:a;draw();return;
+ }
+ canvas.style.cursor=space?'grab':$('view').value==='raw'||locked()?'default':!draft.length && hit(e)>=0?'move':'crosshair';
+ if(draft.length)draw();
+};
+canvas.onlostpointercapture=()=>{
+ if(drag && !drag.pan && owner()[key]!==drag.before){
+  remember([],drag.before);dirty=true;controls();
+ }
+ drag=null;canvas.style.cursor=space?'grab':'crosshair';
+};
+canvas.onpointerleave=()=>{hover=null;$('xy').textContent='X —　Y — px';if(draft.length)draw()};
+window.onkeydown=e=>{
+ if(!image || drag || busy || e.target.matches('input,select,textarea'))return;
+ if(e.code==='Space'){space=true;e.preventDefault();canvas.style.cursor='grab'}
+ else if(e.key==='Enter'&&draft.length){e.preventDefault();finish()}
+ else if(e.key==='Escape')$('cancel').click();
+ else if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z')||e.key==='Backspace'){e.preventDefault();$('undo').click()}
+};
+window.onkeyup=e=>{if(e.code==='Space'){space=false;canvas.style.cursor='crosshair'}};
+window.addEventListener('blur',()=>space=false);
+</script>
+</html>

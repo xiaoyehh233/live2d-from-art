@@ -1,0 +1,7 @@
+interface:
+  display_name: "立绘到 Live2D · 玫铃工作法"
+  short_description: "从角色立绘拆件、试绑、九向验收到面捕映射与运行包交付"
+  default_prompt: "使用 $live2d-from-art 把我提供的立绘做成 VTube Studio 形象，保持原画风，先交拆件与九向试绑，再按测试结果精修。"
+  icon_small: "./assets/mesh.svg"
+  icon_large: "./assets/mesh.svg"
+  brand_color: "#9F315B"
